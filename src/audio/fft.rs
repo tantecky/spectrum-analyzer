@@ -31,18 +31,18 @@ impl FftProcessor {
 
     pub fn process(&mut self, input: &[f32], output_bins: &mut [f32]) {
         let len = input.len().min(self.fft_size);
-        for i in 0..len {
-            self.complex_buffer[i] = Complex::new(input[i] * self.hann_window[i], 0.0);
+        for (i, sample) in input.iter().enumerate().take(len) {
+            self.complex_buffer[i] = Complex::new(sample * self.hann_window[i], 0.0);
         }
 
         self.planner_fft
             .process_with_scratch(&mut self.complex_buffer, &mut self.scratch_buffer);
 
         let num_bins = output_bins.len().min(self.fft_size / 2);
-        for i in 0..num_bins {
+        for (i, bin) in output_bins.iter_mut().enumerate().take(num_bins) {
             let mag = self.complex_buffer[i].norm();
             let db = 20.0 * (mag / (self.fft_size as f32)).max(1e-5).log10();
-            output_bins[i] = ((db + 80.0) / 80.0).clamp(0.0, 1.0);
+            *bin = ((db + 80.0) / 80.0).clamp(0.0, 1.0);
         }
     }
 }

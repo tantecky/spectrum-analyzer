@@ -32,9 +32,9 @@ impl SpectrumRenderer {
         self.context.begin_path();
 
         let num_bins = bins.len().min(self.smoothed_bins.len());
-        for i in 0..num_bins {
+        for (i, &bin) in bins.iter().enumerate().take(num_bins) {
             self.smoothed_bins[i] =
-                self.smoothed_bins[i] * self.smoothing_factor + bins[i] * (1.0 - self.smoothing_factor);
+                self.smoothed_bins[i] * self.smoothing_factor + bin * (1.0 - self.smoothing_factor);
 
             let x = (i as f64 / num_bins as f64) * width;
             let y = height - self.smoothed_bins[i] as f64 * height;
@@ -48,9 +48,9 @@ impl SpectrumRenderer {
 
         self.context.stroke();
 
-        for i in 0..num_bins {
+        for (i, &smoothed) in self.smoothed_bins.iter().enumerate().take(num_bins) {
             let x = (i as f64 / num_bins as f64) * width;
-            let bar_height = self.smoothed_bins[i] as f64 * height;
+            let bar_height = smoothed as f64 * height;
             let y = height - bar_height;
 
             let hue = (i as f64 / num_bins as f64) * 270.0;

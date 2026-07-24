@@ -3,11 +3,13 @@ use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 
+type AnimationCallback = Rc<RefCell<Option<Closure<dyn FnMut()>>>>;
+
 pub fn start_render_loop<F>(mut render_fn: F)
 where
     F: FnMut() + 'static,
 {
-    let f: Rc<RefCell<Option<Closure<dyn FnMut()>>>> = Rc::new(RefCell::new(None));
+    let f: AnimationCallback = Rc::new(RefCell::new(None));
     let g = f.clone();
 
     *g.borrow_mut() = Some(Closure::new(move || {
