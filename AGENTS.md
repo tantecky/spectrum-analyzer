@@ -7,7 +7,8 @@ Real-time audio spectrum analyzer: Leptos CSR + RustFFT + Canvas 2D + PWA.
 ```bash
 trunk serve --open    # dev server + open browser
 trunk build           # production build to dist/
-cargo check           # type-check only (fast)
+cargo check --target wasm32-unknown-unknown           # type-check only (fast), run it after code modification
+cargo clippy --target wasm32-unknown-unknown          # linting, run it after code modification
 ```
 
 **Prerequisites:** `wasm32-unknown-unknown` target must be installed:
@@ -37,7 +38,7 @@ rustup target add wasm32-unknown-unknown
 
 ## Gotchas
 
-- `ScriptProcessorNode` is deprecated; future migration to AudioWorklet may be needed
+- `ScriptProcessorNode` is deprecated; future migration to AudioWorklet may be needed, but do NOT migrate it now.
 - PWA assets (manifest.json, sw.js) must be declared in `Trunk.toml` `[[assets]]` sections
 - Canvas resizes via `devicePixelRatio` for high-DPI displays
 - Service worker caches hardcoded filenames (`spectrum-analyzer.js`, `_bg.wasm`) — update `public/sw.js` if output names change
