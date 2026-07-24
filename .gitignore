@@ -1,0 +1,9 @@
+/target
+/dist
+/pkg
+/node_modules
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
