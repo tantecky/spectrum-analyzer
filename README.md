@@ -11,7 +11,8 @@ Audio never leaves the device. There is no backend, no analytics and no recordin
 
 - Live microphone spectrum with logarithmic (20 Hz–20 kHz) or linear (0–Nyquist) frequency axis,
   switchable between line and bin views.
-- Amplitude-calibrated dBFS scale, Hann windowing and single-sided FFT bins.
+- Amplitude-calibrated dBFS scale with a -100 to -40 dBFS display range, Hann windowing and
+  single-sided FFT bins.
 - Selectable FFT size (1024, 2048, 4096, 8192 samples) with live switching — capture does not restart.
 - Release smoothing with time-based coefficients, so the response is the same at 60 Hz and 120 Hz.
 - Peak-hold trace with fixed dB/second decay and a guarded warm-up after capture start or FFT changes.

@@ -296,7 +296,7 @@ mod tests {
         // not keep a stale peak at its new (unrelated) linear frequency.
         engine.update(1.0 / 60.0, 256);
         assert!(
-            engine.peak_columns()[old_peak_column] < -90.0,
+            engine.peak_columns()[old_peak_column] <= DB_MIN + 0.01,
             "stale peak at column {old_peak_column}: {}",
             engine.peak_columns()[old_peak_column]
         );

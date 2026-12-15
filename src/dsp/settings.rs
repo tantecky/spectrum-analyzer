@@ -4,9 +4,13 @@ pub const DEFAULT_FFT_SIZE: usize = 4096;
 pub const MAX_FFT_SIZE: usize = 8192;
 pub const DEFAULT_SAMPLE_RATE: f32 = 48_000.0;
 
-/// Displayed amplitude range, in dBFS.
+/// Analysis amplitude bounds, in dBFS.
 pub const DB_MIN: f32 = -100.0;
 pub const DB_MAX: f32 = 0.0;
+
+/// Visible vertical range, in dBFS.
+pub const DISPLAY_DB_MIN: f32 = DB_MIN;
+pub const DISPLAY_DB_MAX: f32 = -40.0;
 
 /// Frequency domain of the analyzer display.
 pub const MIN_DISPLAY_FREQ: f32 = 20.0;

@@ -3,7 +3,7 @@
 //! Kept free of web APIs so the coordinate mapping and tick formatting can be
 //! unit-tested natively alongside the DSP code.
 
-use crate::dsp::settings::{DB_MAX, DB_MIN};
+use crate::dsp::settings::{DISPLAY_DB_MAX, DISPLAY_DB_MIN};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Plot {
@@ -39,7 +39,7 @@ pub fn compute_plot(width: f64, height: f64) -> Plot {
 
 /// Maps a dBFS value to a vertical canvas coordinate.
 pub fn db_to_y(plot: Plot, db: f32) -> f64 {
-    let t = ((db - DB_MIN) / (DB_MAX - DB_MIN)).clamp(0.0, 1.0) as f64;
+    let t = ((db - DISPLAY_DB_MIN) / (DISPLAY_DB_MAX - DISPLAY_DB_MIN)).clamp(0.0, 1.0) as f64;
     plot.y1 - t * plot.height()
 }
 
@@ -125,9 +125,10 @@ mod tests {
             x1: 210.0,
             y1: 220.0,
         };
-        assert_eq!(db_to_y(plot, DB_MIN), 220.0);
-        assert_eq!(db_to_y(plot, DB_MAX), 20.0);
-        assert_eq!(db_to_y(plot, -50.0), 120.0);
+        assert_eq!(db_to_y(plot, DISPLAY_DB_MIN), 220.0);
+        assert_eq!(db_to_y(plot, DISPLAY_DB_MAX), 20.0);
+        assert_eq!(db_to_y(plot, -70.0), 120.0);
+        assert_eq!(db_to_y(plot, 0.0), 20.0);
     }
 
     #[test]

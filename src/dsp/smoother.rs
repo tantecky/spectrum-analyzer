@@ -109,7 +109,7 @@ mod tests {
         let mut smoother = DisplaySmoother::new();
         smoother.ensure_columns(1);
         let target = [-20.0];
-        let floor = [-100.0];
+        let floor = [DB_MIN];
 
         // 0.1 seconds upward.
         for _ in 0..6 {
@@ -183,7 +183,7 @@ mod tests {
             smoother.update(&[DB_MIN], 1.0 / 60.0, 0.5, true);
         }
         // Release smoothing approaches the floor asymptotically, so allow a
-        // tiny residual while requiring both envelopes to be effectively at -100.
+        // tiny residual while requiring both envelopes to be effectively at the floor.
         assert!(
             smoother.peaks()[0] <= DB_MIN + 0.01,
             "peak {}",
@@ -202,8 +202,8 @@ mod tests {
         let mut smoother = DisplaySmoother::new();
         smoother.ensure_columns(2);
         smoother.update(&[-10.0, -50.0], 1.0 / 60.0, 0.5, true);
-        smoother.update(&[-80.0, -90.0], 1.0 / 60.0, 0.5, false);
-        assert_eq!(smoother.peaks(), &[-80.0, -90.0]);
+        smoother.update(&[-40.0, -55.0], 1.0 / 60.0, 0.5, false);
+        assert_eq!(smoother.peaks(), &[-40.0, -55.0]);
     }
 
     #[test]

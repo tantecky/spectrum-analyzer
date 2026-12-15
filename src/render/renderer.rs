@@ -3,7 +3,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{CanvasGradient, CanvasRenderingContext2d, Document, HtmlCanvasElement};
 
 use crate::dsp::fft::display_frequency_range;
-use crate::dsp::settings::{PlotStyle, DB_MAX, DB_MIN};
+use crate::dsp::settings::{PlotStyle, DB_MIN, DISPLAY_DB_MAX, DISPLAY_DB_MIN};
 use crate::render::scale::{compute_plot, db_to_y, format_freq_tick, freq_to_x, nice_step, Plot};
 
 const BACKGROUND_TOP: &str = "#0c1420";
@@ -214,10 +214,10 @@ impl SpectrumRenderer {
         ctx.set_line_width(1.0);
         ctx.set_text_align("right");
         ctx.set_text_baseline("middle");
-        let mut db = DB_MIN;
-        while db <= DB_MAX + 0.01 {
+        let mut db = DISPLAY_DB_MIN;
+        while db <= DISPLAY_DB_MAX + 0.01 {
             let y = db_to_y(plot, db).round() + 0.5;
-            let is_edge = db <= DB_MIN + 0.01 || db >= DB_MAX - 0.01;
+            let is_edge = db <= DISPLAY_DB_MIN + 0.01 || db >= DISPLAY_DB_MAX - 0.01;
             ctx.set_stroke_style_str(if is_edge { "#22354a" } else { GRID_MAJOR });
             ctx.begin_path();
             ctx.move_to(plot.x0, y);
@@ -227,7 +227,7 @@ impl SpectrumRenderer {
             ctx.set_fill_style_str(AXIS_TEXT);
             ctx.fill_text(&format!("{}", db as i32), plot.x0 - 7.0, y)
                 .ok();
-            db += 20.0;
+            db += 10.0;
         }
 
         // Vertical frequency grid + labels.
