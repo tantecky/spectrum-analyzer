@@ -334,8 +334,7 @@ mod tests {
             AnalysisSettings {
                 fft_size: 123,
                 smoothing: 5.0,
-                log_scale: true,
-                peak_hold: false,
+                ..AnalysisSettings::default()
             },
         );
         assert_eq!(engine.settings().fft_size, DEFAULT_FFT_SIZE);

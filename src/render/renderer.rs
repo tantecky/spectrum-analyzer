@@ -3,7 +3,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{CanvasGradient, CanvasRenderingContext2d, Document, HtmlCanvasElement};
 
 use crate::dsp::fft::display_frequency_range;
-use crate::dsp::settings::{DB_MAX, DB_MIN};
+use crate::dsp::settings::{PlotStyle, DB_MAX, DB_MIN};
 use crate::render::scale::{compute_plot, db_to_y, format_freq_tick, freq_to_x, nice_step, Plot};
 
 const BACKGROUND_TOP: &str = "#0c1420";
@@ -34,6 +34,7 @@ pub struct SpectrumRenderer {
     log_scale: bool,
     static_sample_rate: f32,
     static_log_scale: bool,
+    plot_style: PlotStyle,
     draw_peaks: bool,
     stroke_gradient: CanvasGradient,
     fill_gradient: CanvasGradient,
@@ -83,6 +84,7 @@ impl SpectrumRenderer {
             log_scale: true,
             static_sample_rate: -1.0,
             static_log_scale: true,
+            plot_style: PlotStyle::Line,
             draw_peaks: true,
             stroke_gradient: placeholder.clone(),
             fill_gradient: placeholder,
@@ -152,6 +154,10 @@ impl SpectrumRenderer {
 
     pub fn set_draw_peaks(&mut self, draw: bool) {
         self.draw_peaks = draw;
+    }
+
+    pub fn set_plot_style(&mut self, style: PlotStyle) {
+        self.plot_style = style;
     }
 
     fn rebuild_gradients(&mut self) {
@@ -286,6 +292,11 @@ impl SpectrumRenderer {
             return;
         }
 
+        if self.plot_style == PlotStyle::Bins {
+            self.render_bins(plot, count, smoothed, peaks);
+            return;
+        }
+
         let x_at = |i: usize| -> f64 {
             if count <= 1 {
                 plot.x0
@@ -350,6 +361,73 @@ impl SpectrumRenderer {
         self.ctx.set_global_alpha(1.0);
         self.ctx.set_line_width(2.0);
         self.ctx.stroke();
+    }
+
+    fn render_bins(&mut self, plot: Plot, count: usize, smoothed: &[f32], peaks: &[f32]) {
+        // There is roughly one display column per device pixel. Aggregate them
+        // into bars a few CSS pixels wide so bins stay distinct at high DPI;
+        // taking the maximum keeps narrow peaks visible inside each bar.
+        let target_pitch = 3.0_f64;
+        let bar_count = ((plot.width() / target_pitch).floor() as usize).clamp(1, count);
+        let cell = plot.width() / bar_count as f64;
+        let gap = if cell >= 2.0 { cell * 0.22 } else { 0.0 };
+        let bar_width = (cell - gap).max(1.0 / self.dpr);
+        let offset = (cell - bar_width) * 0.5;
+
+        let bar_range = |bar: usize| {
+            let start = bar * count / bar_count;
+            let end = ((bar + 1) * count / bar_count).max(start + 1).min(count);
+            start..end
+        };
+        let bar_level = |values: &[f32], bar: usize| {
+            values[bar_range(bar)]
+                .iter()
+                .copied()
+                .fold(DB_MIN, f32::max)
+        };
+
+        self.ctx.begin_path();
+        let mut has_bars = false;
+        for bar in 0..bar_count {
+            let db = bar_level(smoothed, bar);
+            if db <= DB_MIN + 0.01 {
+                continue;
+            }
+            let y = db_to_y(plot, db);
+            let height = plot.y1 - y;
+            if height <= 0.0 {
+                continue;
+            }
+            let x = plot.x0 + bar as f64 * cell + offset;
+            self.ctx.rect(x, y, bar_width, height);
+            has_bars = true;
+        }
+        if has_bars {
+            self.ctx
+                .set_fill_style_canvas_gradient(&self.stroke_gradient);
+            self.ctx.set_global_alpha(0.86);
+            self.ctx.fill();
+            self.ctx.set_global_alpha(1.0);
+        }
+
+        if self.draw_peaks && peaks.len() >= count {
+            self.ctx.begin_path();
+            for bar in 0..bar_count {
+                let db = bar_level(peaks, bar);
+                let x = plot.x0 + (bar as f64 + 0.5) * cell;
+                let y = db_to_y(plot, db);
+                if bar == 0 {
+                    self.ctx.move_to(x, y);
+                } else {
+                    self.ctx.line_to(x, y);
+                }
+            }
+            self.ctx.set_stroke_style_str(PEAK_COLOR);
+            self.ctx.set_line_width(1.0);
+            self.ctx.set_line_join("round");
+            self.ctx.set_line_cap("round");
+            self.ctx.stroke();
+        }
     }
 }
 

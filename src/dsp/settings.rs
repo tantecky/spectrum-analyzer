@@ -13,6 +13,13 @@ pub const MIN_DISPLAY_FREQ: f32 = 20.0;
 pub const MAX_DISPLAY_FREQ: f32 = 20_000.0;
 pub const PEAK_DECAY_DB_PER_SEC: f32 = 12.0;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PlotStyle {
+    #[default]
+    Line,
+    Bins,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AnalysisSettings {
     pub fft_size: usize,
@@ -20,6 +27,7 @@ pub struct AnalysisSettings {
     pub smoothing: f32,
     pub log_scale: bool,
     pub peak_hold: bool,
+    pub plot_style: PlotStyle,
 }
 
 impl Default for AnalysisSettings {
@@ -29,6 +37,7 @@ impl Default for AnalysisSettings {
             smoothing: 0.55,
             log_scale: true,
             peak_hold: true,
+            plot_style: PlotStyle::Line,
         }
     }
 }
@@ -48,6 +57,7 @@ impl AnalysisSettings {
             },
             log_scale: self.log_scale,
             peak_hold: self.peak_hold,
+            plot_style: self.plot_style,
         }
     }
 }

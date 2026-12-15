@@ -2,6 +2,7 @@ use leptos::prelude::*;
 
 use crate::app::{use_app, MicStatus};
 use crate::components::icons;
+use crate::dsp::settings::PlotStyle;
 use crate::dsp::FFT_SIZES;
 
 #[component]
@@ -36,6 +37,8 @@ pub fn ControlDock() -> impl IntoView {
     let state_log = state.clone();
     let state_linear = state.clone();
     let state_smoothing = state.clone();
+    let state_line = state.clone();
+    let state_bins = state.clone();
     let state_peak_hold = state.clone();
 
     view! {
@@ -202,6 +205,46 @@ pub fn ControlDock() -> impl IntoView {
                             }
                         >
                             "Linear"
+                        </button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-heading">
+                        <span class="control-label">"Display"</span>
+                        <span class="control-value">
+                            {move || match settings.get().plot_style {
+                                PlotStyle::Line => "Line",
+                                PlotStyle::Bins => "Bins",
+                            }}
+                        </span>
+                    </div>
+                    <div class="segmented" role="group" aria-label="Spectrum display style">
+                        <button
+                            type="button"
+                            class=move || segment_class(settings.get().plot_style == PlotStyle::Line, false)
+                            aria-pressed=move || (settings.get().plot_style == PlotStyle::Line).to_string()
+                            disabled=move || !status.get().is_active()
+                            on:click=move |_| {
+                                let mut next = state_line.settings.get_untracked();
+                                next.plot_style = PlotStyle::Line;
+                                state_line.update_settings(next);
+                            }
+                        >
+                            "Line"
+                        </button>
+                        <button
+                            type="button"
+                            class=move || segment_class(settings.get().plot_style == PlotStyle::Bins, false)
+                            aria-pressed=move || (settings.get().plot_style == PlotStyle::Bins).to_string()
+                            disabled=move || !status.get().is_active()
+                            on:click=move |_| {
+                                let mut next = state_bins.settings.get_untracked();
+                                next.plot_style = PlotStyle::Bins;
+                                state_bins.update_settings(next);
+                            }
+                        >
+                            "Bins"
                         </button>
                     </div>
                 </div>

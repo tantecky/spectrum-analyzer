@@ -254,6 +254,7 @@ fn setup_analyzer(canvas: HtmlCanvasElement, state: AppCtx) -> Box<dyn FnOnce()>
             let engine = loop_state.engine.borrow();
             let mut renderer = loop_renderer.borrow_mut();
             renderer.sync_axis(engine.sample_rate(), engine.settings().log_scale);
+            renderer.set_plot_style(engine.settings().plot_style);
             renderer.set_draw_peaks(engine.peak_hold_enabled());
             renderer.render(engine.current_columns(), engine.peak_columns());
         }
