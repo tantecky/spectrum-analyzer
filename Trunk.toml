@@ -1,15 +1,6 @@
 [build]
 target = "index.html"
 dist = "dist"
-
-[[assets]]
-file = "public/manifest.json"
-
-[[assets]]
-file = "public/sw.js"
-
-[[assets]]
-file = "public/icon-192.png"
-
-[[assets]]
-file = "public/icon-512.png"
+# Assets are same-origin and versioned by the generated service worker; SRI on
+# module preloads only produces browser console warnings without adding value.
+no_sri = true

@@ -1,0 +1,53 @@
+/// Selectable FFT sizes, in samples.
+pub const FFT_SIZES: [usize; 4] = [1024, 2048, 4096, 8192];
+pub const DEFAULT_FFT_SIZE: usize = 4096;
+pub const MAX_FFT_SIZE: usize = 8192;
+pub const DEFAULT_SAMPLE_RATE: f32 = 48_000.0;
+
+/// Displayed amplitude range, in dBFS.
+pub const DB_MIN: f32 = -100.0;
+pub const DB_MAX: f32 = 0.0;
+
+/// Frequency domain of the analyzer display.
+pub const MIN_DISPLAY_FREQ: f32 = 20.0;
+pub const MAX_DISPLAY_FREQ: f32 = 20_000.0;
+pub const PEAK_DECAY_DB_PER_SEC: f32 = 12.0;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AnalysisSettings {
+    pub fft_size: usize,
+    /// 0 = fastest response, 1 = slowest decay.
+    pub smoothing: f32,
+    pub log_scale: bool,
+    pub peak_hold: bool,
+}
+
+impl Default for AnalysisSettings {
+    fn default() -> Self {
+        Self {
+            fft_size: DEFAULT_FFT_SIZE,
+            smoothing: 0.55,
+            log_scale: true,
+            peak_hold: true,
+        }
+    }
+}
+
+impl AnalysisSettings {
+    pub fn sanitized(self) -> Self {
+        Self {
+            fft_size: if FFT_SIZES.contains(&self.fft_size) {
+                self.fft_size
+            } else {
+                DEFAULT_FFT_SIZE
+            },
+            smoothing: if self.smoothing.is_finite() {
+                self.smoothing.clamp(0.0, 1.0)
+            } else {
+                0.55
+            },
+            log_scale: self.log_scale,
+            peak_hold: self.peak_hold,
+        }
+    }
+}

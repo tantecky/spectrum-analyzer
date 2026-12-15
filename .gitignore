@@ -1,9 +1,7 @@
 /target
 /dist
-/pkg
-/node_modules
-*.swp
-*.swo
-*~
+.trunk
 .DS_Store
-Thumbs.db
+
+__pycache__/
+*.pyc

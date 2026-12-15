@@ -1,52 +1,256 @@
 use leptos::prelude::*;
 
-#[component]
-pub fn Controls(
-    fft_size: ReadSignal<usize>,
-    set_fft_size: WriteSignal<usize>,
-    smoothing: ReadSignal<f32>,
-    set_smoothing: WriteSignal<f32>,
-) -> impl IntoView {
-    let sizes = vec![512, 1024, 2048, 4096];
+use crate::app::{use_app, MicStatus};
+use crate::components::icons;
+use crate::dsp::FFT_SIZES;
 
-    view! {
-        <div style="padding: 1rem; display: flex; gap: 2rem; align-items: center; flex-wrap: wrap;">
-            <label style="display: flex; align-items: center; gap: 0.5rem;">
-                "FFT Size:"
-                <select
-                    prop:value=move || fft_size.get().to_string()
-                    on:change=move |ev| {
-                        if let Ok(val) = event_target_value(&ev).parse::<usize>() {
-                            set_fft_size.set(val);
-                        }
+#[component]
+pub fn ControlDock() -> impl IntoView {
+    let state = use_app();
+    let settings = state.settings;
+    let status = state.status;
+    let transport_state = state.clone();
+
+    let fft_buttons = FFT_SIZES
+        .into_iter()
+        .map(|size| {
+            let action_state = state.clone();
+            view! {
+                <button
+                    type="button"
+                    class=move || segment_class(settings.get().fft_size == size, false)
+                    aria-pressed=move || (settings.get().fft_size == size).to_string()
+                    disabled=move || !status.get().is_active()
+                    on:click=move |_| {
+                        let mut next = action_state.settings.get_untracked();
+                        next.fft_size = size;
+                        action_state.update_settings(next);
                     }
                 >
-                    {sizes.into_iter().map(move |s| {
-                        view! {
-                            <option value=s.to_string() selected=move || fft_size.get() == s>
-                                {s.to_string()}
-                            </option>
-                        }
-                    }).collect_view()}
-                </select>
-            </label>
+                    {size.to_string()}
+                </button>
+            }
+        })
+        .collect_view();
 
-            <label style="display: flex; align-items: center; gap: 0.5rem;">
-                "Smoothing:"
-                <input
-                    type="range"
-                    min="0.0"
-                    max="1.0"
-                    step="0.05"
-                    prop:value=move || smoothing.get().to_string()
-                    on:input=move |ev| {
-                        if let Ok(val) = event_target_value(&ev).parse::<f32>() {
-                            set_smoothing.set(val);
+    let state_log = state.clone();
+    let state_linear = state.clone();
+    let state_smoothing = state.clone();
+    let state_peak_hold = state.clone();
+
+    view! {
+        <section class="control-dock" aria-label="Analyzer controls">
+            <div class="transport-bar">
+                <div class="transport">
+                    {move || match transport_state.status.get() {
+                        MicStatus::Idle => {
+                            let start_state = transport_state.clone();
+                            view! {
+                                <button
+                                    type="button"
+                                    class="btn btn-primary btn-transport"
+                                    on:click=move |_| start_state.start()
+                                >
+                                    {icons::mic_icon()}
+                                    <span>"Start microphone"</span>
+                                </button>
+                            }
+                            .into_any()
                         }
-                    }
-                />
-                <span>{move || format!("{:.2}", smoothing.get())}</span>
-            </label>
-        </div>
+                        MicStatus::Requesting => view! {
+                            <button type="button" class="btn btn-primary btn-transport" disabled=true>
+                                <span class="spinner spinner-sm" aria-hidden="true"></span>
+                                <span>"Starting…"</span>
+                            </button>
+                        }
+                        .into_any(),
+                        MicStatus::Running | MicStatus::Paused => {
+                            let pause_state = transport_state.clone();
+                            let resume_state = transport_state.clone();
+                            let stop_state = transport_state.clone();
+                            view! {
+                                <div class="transport-group">
+                                    {move || {
+                                        if status.get() == MicStatus::Paused {
+                                            let resume_state = resume_state.clone();
+                                            view! {
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-secondary"
+                                                    on:click=move |_| resume_state.resume()
+                                                >
+                                                    {icons::play_icon()}
+                                                    <span>"Resume"</span>
+                                                </button>
+                                            }
+                                            .into_any()
+                                        } else {
+                                            let pause_state = pause_state.clone();
+                                            view! {
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-secondary"
+                                                    on:click=move |_| pause_state.pause()
+                                                >
+                                                    {icons::pause_icon()}
+                                                    <span>"Pause"</span>
+                                                </button>
+                                            }
+                                            .into_any()
+                                        }
+                                    }}
+                                    <button
+                                        type="button"
+                                        class="btn btn-stop"
+                                        on:click=move |_| stop_state.stop()
+                                    >
+                                        {icons::stop_icon()}
+                                        <span>"Stop"</span>
+                                    </button>
+                                </div>
+                            }
+                            .into_any()
+                        }
+                    }}
+                </div>
+                <p class="transport-hint">
+                    {move || match status.get() {
+                        MicStatus::Idle => "Start capture to enable the analyzer controls.",
+                        MicStatus::Requesting => "Waiting for microphone permission…",
+                        MicStatus::Running => "Settings apply live. Capture keeps running.",
+                        MicStatus::Paused => "Capture is suspended. Resume to continue analyzing.",
+                    }}
+                </p>
+            </div>
+
+            <div class="control-grid">
+                <div class="control-group">
+                    <div class="control-heading">
+                        <span class="control-label">"FFT size"</span>
+                        <span class="control-value">
+                            {move || format!("{} samples", settings.get().fft_size)}
+                        </span>
+                    </div>
+                    <div class="segmented" role="group" aria-label="FFT size">
+                        {fft_buttons}
+                    </div>
+                </div>
+
+                <div class="control-group control-group-smoothing">
+                    <div class="control-heading">
+                        <label class="control-label" for="smoothing-slider">"Smoothing"</label>
+                        <span class="control-value">
+                            {move || format!("{:.0}%", settings.get().smoothing * 100.0)}
+                        </span>
+                    </div>
+                    <input
+                        id="smoothing-slider"
+                        class="slider"
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="1"
+                        prop:value=move || format!("{:.0}", settings.get().smoothing * 100.0)
+                        style=move || {
+                            format!("--slider-fill: {:.0}%", settings.get().smoothing * 100.0)
+                        }
+                        disabled=move || !status.get().is_active()
+                        on:input=move |ev| {
+                            if let Ok(value) = event_target_value(&ev).parse::<f32>() {
+                                let mut next = state_smoothing.settings.get_untracked();
+                                next.smoothing = (value / 100.0).clamp(0.0, 1.0);
+                                state_smoothing.update_settings(next);
+                            }
+                        }
+                    />
+                    <div class="slider-scale" aria-hidden="true">
+                        <span>"Fast"</span>
+                        <span>"Smooth"</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-heading">
+                        <span class="control-label">"Frequency axis"</span>
+                        <span class="control-value">
+                            {move || if settings.get().log_scale { "Logarithmic" } else { "Linear" }}
+                        </span>
+                    </div>
+                    <div class="segmented" role="group" aria-label="Frequency axis">
+                        <button
+                            type="button"
+                            class=move || segment_class(settings.get().log_scale, false)
+                            aria-pressed=move || settings.get().log_scale.to_string()
+                            disabled=move || !status.get().is_active()
+                            on:click=move |_| {
+                                let mut next = state_log.settings.get_untracked();
+                                next.log_scale = true;
+                                state_log.update_settings(next);
+                            }
+                        >
+                            "Log"
+                        </button>
+                        <button
+                            type="button"
+                            class=move || segment_class(!settings.get().log_scale, false)
+                            aria-pressed=move || (!settings.get().log_scale).to_string()
+                            disabled=move || !status.get().is_active()
+                            on:click=move |_| {
+                                let mut next = state_linear.settings.get_untracked();
+                                next.log_scale = false;
+                                state_linear.update_settings(next);
+                            }
+                        >
+                            "Linear"
+                        </button>
+                    </div>
+                </div>
+
+                <div class="control-group control-group-peak">
+                    <div class="control-heading">
+                        <span class="control-label">"Peak hold"</span>
+                        <span class="control-value">
+                            {move || if settings.get().peak_hold { "On" } else { "Off" }}
+                        </span>
+                    </div>
+                    <button
+                        type="button"
+                        class=move || toggle_class(settings.get().peak_hold)
+                        role="switch"
+                        aria-checked=move || settings.get().peak_hold.to_string()
+                        aria-label="Peak hold"
+                        disabled=move || !status.get().is_active()
+                        on:click=move |_| {
+                            let mut next = state_peak_hold.settings.get_untracked();
+                            next.peak_hold = !next.peak_hold;
+                            state_peak_hold.update_settings(next);
+                        }
+                    >
+                        <span class="toggle-track" aria-hidden="true">
+                            <span class="toggle-thumb"></span>
+                        </span>
+                        <span class="toggle-text">
+                            {move || if settings.get().peak_hold { "Showing held peaks" } else { "Hidden" }}
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    }
+}
+
+fn segment_class(selected: bool, _extra: bool) -> &'static str {
+    if selected {
+        "segment is-selected"
+    } else {
+        "segment"
+    }
+}
+
+fn toggle_class(on: bool) -> &'static str {
+    if on {
+        "toggle is-on"
+    } else {
+        "toggle"
     }
 }
