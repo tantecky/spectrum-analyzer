@@ -1206,6 +1206,16 @@ svg {
   }
 }
 
+@media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+  .site-header {
+    display: none;
+  }
+
+  .app-main {
+    padding-top: 14px;
+  }
+}
+
 @media (max-width: 640px) {
   .control-grid {
     grid-template-columns: 1fr;
