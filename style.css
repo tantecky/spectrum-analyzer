@@ -1113,12 +1113,12 @@ svg {
 
 @media (max-width: 720px) {
   .site-header {
-    padding: 20px 16px 16px;
+    display: none;
   }
 
   .app-main {
     gap: 14px;
-    padding: 0 14px 26px;
+    padding: 14px 14px 26px;
   }
 
   .analyzer-card {
