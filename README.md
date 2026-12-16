@@ -7,6 +7,8 @@ a generated service worker makes the app installable and fully usable offline.
 
 Audio never leaves the device. There is no backend, no analytics and no recording.
 
+![Spectrum analyzer showing a live microphone spectrum](docs/screenshot.png)
+
 ## Features
 
 - Live microphone spectrum with logarithmic (20 Hz–20 kHz) or linear (0–Nyquist) frequency axis,
@@ -144,6 +146,8 @@ public/
   icon-192.png, icon-512.png     standard icons
   icon-maskable-512.png          maskable icon
   apple-touch-icon.png           iOS home-screen icon
+docs/
+  screenshot.png                 README app screenshot
 scripts/
   build-release.sh               production build + service worker generation
   generate_sw.py                 builds dist/sw.js from the real dist/ contents
