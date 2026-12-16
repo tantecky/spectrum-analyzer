@@ -96,7 +96,8 @@ No backend. `README.md` has the fuller architecture and deployment notes.
   phones; desktop keeps it. Installation on iOS uses Safari's Share → Add to Home Screen because
   `beforeinstallprompt` is Chromium-only.
 - The peak-frequency readout uses a fixed-width, left-aligned number so the `Hz` unit does not move.
-- The footer links to the GitHub repository; `docs/screenshot.png` is embedded in `README.md`.
+- The footer links to the GitHub repository and shows the app version from `Cargo.toml`
+  (`CARGO_PKG_VERSION`); `docs/screenshot.png` is embedded in `README.md`.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:full hash:bacef91e -->
 ## Issue Tracking with bd (beads)

@@ -22,6 +22,9 @@ pub fn SiteFooter() -> impl IntoView {
                 >
                     "GitHub"
                 </a>
+                <span class="footer-version" title="Spectrum version">
+                    {concat!(" · v", env!("CARGO_PKG_VERSION"))}
+                </span>
             </p>
         </footer>
     }
