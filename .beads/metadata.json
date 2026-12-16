@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "spectrum_analyzer",
+  "project_id": "fd87a8cf-6c0c-47c2-90ee-df29333fed5f"
+}
