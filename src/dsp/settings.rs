@@ -64,6 +64,81 @@ impl Default for AnalysisSettings {
 }
 
 impl AnalysisSettings {
+    pub fn encode(&self) -> String {
+        let settings = self.sanitized();
+        format!(
+            "fft_size={};smoothing={};log_scale={};peak_hold={};plot_style={};highpass_enabled={};highpass_cutoff_hz={};highpass_slope={}",
+            settings.fft_size,
+            settings.smoothing,
+            settings.log_scale,
+            settings.peak_hold,
+            match settings.plot_style {
+                PlotStyle::Line => "line",
+                PlotStyle::Bins => "bins",
+            },
+            settings.highpass_enabled,
+            settings.highpass_cutoff_hz,
+            match settings.highpass_slope {
+                HighPassSlope::Twelve => "12",
+                HighPassSlope::TwentyFour => "24",
+            },
+        )
+    }
+
+    pub fn decode(raw: &str) -> Self {
+        let mut settings = Self::default();
+        for field in raw.split(';') {
+            let Some((key, value)) = field.split_once('=') else {
+                continue;
+            };
+            let value = value.trim();
+            match key.trim() {
+                "fft_size" => {
+                    if let Ok(parsed) = value.parse() {
+                        settings.fft_size = parsed;
+                    }
+                }
+                "smoothing" => {
+                    if let Ok(parsed) = value.parse() {
+                        settings.smoothing = parsed;
+                    }
+                }
+                "log_scale" => {
+                    if let Some(parsed) = parse_bool(value) {
+                        settings.log_scale = parsed;
+                    }
+                }
+                "peak_hold" => {
+                    if let Some(parsed) = parse_bool(value) {
+                        settings.peak_hold = parsed;
+                    }
+                }
+                "plot_style" => match value {
+                    "line" => settings.plot_style = PlotStyle::Line,
+                    "bins" => settings.plot_style = PlotStyle::Bins,
+                    _ => {}
+                },
+                "highpass_enabled" => {
+                    if let Some(parsed) = parse_bool(value) {
+                        settings.highpass_enabled = parsed;
+                    }
+                }
+                "highpass_cutoff_hz" => {
+                    if let Ok(parsed) = value.parse() {
+                        settings.highpass_cutoff_hz = parsed;
+                    }
+                }
+                "highpass_slope" => match value {
+                    "12" => settings.highpass_slope = HighPassSlope::Twelve,
+                    "24" => settings.highpass_slope = HighPassSlope::TwentyFour,
+                    _ => {}
+                },
+                _ => {}
+            }
+        }
+        settings.sanitized()
+    }
+
     pub fn sanitized(self) -> Self {
         Self {
             fft_size: if FFT_SIZES.contains(&self.fft_size) {
@@ -88,5 +163,57 @@ impl AnalysisSettings {
             },
             highpass_slope: self.highpass_slope,
         }
+    }
+}
+
+fn parse_bool(value: &str) -> Option<bool> {
+    match value {
+        "true" | "1" => Some(true),
+        "false" | "0" => Some(false),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_round_trip_through_storage_format() {
+        let settings = AnalysisSettings {
+            fft_size: 8192,
+            smoothing: 0.72,
+            log_scale: false,
+            peak_hold: false,
+            plot_style: PlotStyle::Bins,
+            highpass_enabled: true,
+            highpass_cutoff_hz: 250.0,
+            highpass_slope: HighPassSlope::TwentyFour,
+        };
+        assert_eq!(AnalysisSettings::decode(&settings.encode()), settings);
+    }
+
+    #[test]
+    fn invalid_stored_fields_fall_back_to_defaults() {
+        let decoded = AnalysisSettings::decode(
+            "fft_size=12345;smoothing=NaN;log_scale=maybe;plot_style=spikes;highpass_cutoff_hz=99999;highpass_slope=48;garbage",
+        );
+        let defaults = AnalysisSettings::default();
+        assert_eq!(decoded.fft_size, defaults.fft_size);
+        assert_eq!(decoded.smoothing, defaults.smoothing);
+        assert_eq!(decoded.log_scale, defaults.log_scale);
+        assert_eq!(decoded.plot_style, defaults.plot_style);
+        assert_eq!(decoded.highpass_cutoff_hz, MAX_HIGHPASS_CUTOFF_HZ);
+        assert_eq!(decoded.highpass_slope, defaults.highpass_slope);
+    }
+
+    #[test]
+    fn partial_stored_settings_keep_defaults_for_missing_fields() {
+        let decoded = AnalysisSettings::decode("peak_hold=false;highpass_enabled=1");
+        let defaults = AnalysisSettings::default();
+        assert!(!decoded.peak_hold);
+        assert!(decoded.highpass_enabled);
+        assert_eq!(decoded.fft_size, defaults.fft_size);
+        assert_eq!(decoded.plot_style, defaults.plot_style);
     }
 }

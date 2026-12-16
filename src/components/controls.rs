@@ -46,6 +46,7 @@ pub fn ControlDock() -> impl IntoView {
     let state_highpass_cutoff = state.clone();
     let state_highpass_12 = state.clone();
     let state_highpass_24 = state.clone();
+    let state_reset = state.clone();
 
     view! {
         <section class="control-dock" aria-label="Analyzer controls">
@@ -130,6 +131,14 @@ pub fn ControlDock() -> impl IntoView {
                         MicStatus::Paused => "Capture is suspended. Resume to continue analyzing.",
                     }}
                 </p>
+                <button
+                    type="button"
+                    class="btn btn-secondary btn-reset"
+                    title="Restore default analyzer settings"
+                    on:click=move |_| state_reset.reset_settings()
+                >
+                    "Reset settings"
+                </button>
             </div>
 
             <div class="control-grid">

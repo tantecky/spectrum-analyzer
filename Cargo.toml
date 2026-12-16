@@ -41,6 +41,7 @@ features = [
   "MessagePort",
   "Navigator",
   "ResizeObserver",
+  "Storage",
   "Window",
   "Worklet",
 ]

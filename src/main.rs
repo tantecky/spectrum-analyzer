@@ -9,6 +9,8 @@ mod components;
 #[cfg(target_arch = "wasm32")]
 mod pwa;
 mod render;
+#[cfg(target_arch = "wasm32")]
+mod storage;
 
 fn main() {
     #[cfg(target_arch = "wasm32")]

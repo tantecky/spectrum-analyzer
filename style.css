@@ -670,6 +670,13 @@ svg {
   line-height: 1.45;
 }
 
+.btn-reset {
+  flex: none;
+  min-height: 34px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+}
+
 .control-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

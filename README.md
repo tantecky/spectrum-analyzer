@@ -21,6 +21,8 @@ Audio never leaves the device. There is no backend, no analytics and no recordin
 - Peak-frequency readout refined by parabolic interpolation, plus peak level and actual sample rate.
 - Explicit microphone permission flow, pause/resume/stop, and specific messages for denied
   permission, missing device, busy device, insecure context and unexpected disconnects.
+- Analyzer settings persist in local storage across reloads, with a Reset settings button to
+  restore defaults.
 - Responsive, high-DPI canvas; installable PWA with offline launch and an in-app update prompt.
 - Works in current Chromium-based browsers and Firefox (tested in Brave 159 and Firefox 162).
 

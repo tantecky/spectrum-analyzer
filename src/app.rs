@@ -11,6 +11,7 @@ use crate::dsp::fft::Peak;
 use crate::dsp::settings::{AnalysisSettings, DEFAULT_SAMPLE_RATE};
 use crate::dsp::SpectrumEngine;
 use crate::pwa::{self, PwaRuntime};
+use crate::storage;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MicStatus {
@@ -86,9 +87,10 @@ impl AppState {
         let (update_available, set_update_available) = signal(false);
         let pwa_runtime = Rc::new(pwa::init(set_install_available, set_update_available));
 
+        let initial_settings = storage::load_settings();
         let (status, set_status) = signal(MicStatus::Idle);
         let (error, set_error) = signal(None::<CaptureError>);
-        let (settings, set_settings) = signal(AnalysisSettings::default());
+        let (settings, set_settings) = signal(initial_settings);
         let (readout, set_readout) = signal(Readout::default());
 
         Self {
@@ -104,7 +106,7 @@ impl AppState {
             update_available,
             engine: Rc::new(RefCell::new(SpectrumEngine::new(
                 DEFAULT_SAMPLE_RATE,
-                AnalysisSettings::default(),
+                initial_settings,
             ))),
             session: Rc::new(RefCell::new(None)),
             generation: Rc::new(Cell::new(0)),
@@ -125,6 +127,11 @@ impl AppState {
         let sanitized = settings.sanitized();
         self.engine.borrow_mut().apply_settings(sanitized);
         self.set_settings.set(sanitized);
+        storage::save_settings(&sanitized);
+    }
+
+    pub fn reset_settings(&self) {
+        self.update_settings(AnalysisSettings::default());
     }
 
     pub fn start(&self) {
