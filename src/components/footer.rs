@@ -12,7 +12,17 @@ pub fn SiteFooter() -> impl IntoView {
                 <span class="privacy-icon" aria-hidden="true">{icons::shield_icon()}</span>
                 <span>"Audio stays on this device. Nothing is uploaded or recorded."</span>
             </p>
-            <p class="footer-meta">"Leptos · RustFFT · WebAssembly · Works offline"</p>
+            <p class="footer-meta">
+                <span>"Leptos · RustFFT · WebAssembly · Works offline · "</span>
+                <a
+                    class="footer-link"
+                    href="https://github.com/tantecky/spectrum-analyzer"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    "GitHub"
+                </a>
+            </p>
         </footer>
     }
 }

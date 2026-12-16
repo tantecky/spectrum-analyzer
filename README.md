@@ -7,6 +7,8 @@ a generated service worker makes the app installable and fully usable offline.
 
 Audio never leaves the device. There is no backend, no analytics and no recording.
 
+[Source code on GitHub](https://github.com/tantecky/spectrum-analyzer)
+
 ![Spectrum analyzer showing a live microphone spectrum](docs/screenshot.png)
 
 ## Features

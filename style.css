@@ -1038,6 +1038,24 @@ svg {
   letter-spacing: 0.01em;
 }
 
+.footer-link {
+  color: #9bb0c8;
+  text-decoration: underline;
+  text-decoration-color: rgba(155, 176, 200, 0.4);
+  text-underline-offset: 2px;
+  transition: color 0.15s ease;
+}
+
+.footer-link:hover {
+  color: var(--cyan);
+}
+
+.footer-link:focus-visible {
+  outline: 2px solid rgba(56, 189, 248, 0.55);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 /* ------------------------------------------------------------ Update toast */
 
 .update-banner {
