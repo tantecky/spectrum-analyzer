@@ -127,7 +127,7 @@ mod tests {
         };
         assert_eq!(db_to_y(plot, DISPLAY_DB_MIN), 220.0);
         assert_eq!(db_to_y(plot, DISPLAY_DB_MAX), 20.0);
-        assert_eq!(db_to_y(plot, -70.0), 120.0);
+        assert_eq!(db_to_y(plot, -60.0), 120.0);
         assert_eq!(db_to_y(plot, 0.0), 20.0);
     }
 

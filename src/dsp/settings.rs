@@ -10,7 +10,7 @@ pub const DB_MAX: f32 = 0.0;
 
 /// Visible vertical range, in dBFS.
 pub const DISPLAY_DB_MIN: f32 = DB_MIN;
-pub const DISPLAY_DB_MAX: f32 = -40.0;
+pub const DISPLAY_DB_MAX: f32 = -20.0;
 
 /// Frequency domain of the analyzer display.
 pub const MIN_DISPLAY_FREQ: f32 = 20.0;

@@ -13,7 +13,7 @@ Audio never leaves the device. There is no backend, no analytics and no recordin
 
 - Live microphone spectrum with logarithmic (20 Hz–20 kHz) or linear (0–Nyquist) frequency axis,
   switchable between line and bin views.
-- Amplitude-calibrated dBFS scale with a -100 to -40 dBFS display range, Hann windowing and
+- Amplitude-calibrated dBFS scale with a -100 to -20 dBFS display range, Hann windowing and
   single-sided FFT bins.
 - Switchable time-domain high-pass filter with adjustable cutoff (10–1000 Hz) and 12/24 dB/oct
   Butterworth slope.
