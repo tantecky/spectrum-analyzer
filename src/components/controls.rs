@@ -2,7 +2,9 @@ use leptos::prelude::*;
 
 use crate::app::{use_app, MicStatus};
 use crate::components::icons;
-use crate::dsp::settings::PlotStyle;
+use crate::dsp::settings::{
+    HighPassSlope, PlotStyle, MAX_HIGHPASS_CUTOFF_HZ, MIN_HIGHPASS_CUTOFF_HZ,
+};
 use crate::dsp::FFT_SIZES;
 
 #[component]
@@ -40,6 +42,10 @@ pub fn ControlDock() -> impl IntoView {
     let state_line = state.clone();
     let state_bins = state.clone();
     let state_peak_hold = state.clone();
+    let state_highpass = state.clone();
+    let state_highpass_cutoff = state.clone();
+    let state_highpass_12 = state.clone();
+    let state_highpass_24 = state.clone();
 
     view! {
         <section class="control-dock" aria-label="Analyzer controls">
@@ -276,6 +282,146 @@ pub fn ControlDock() -> impl IntoView {
                             {move || if settings.get().peak_hold { "Showing held peaks" } else { "Hidden" }}
                         </span>
                     </button>
+                </div>
+
+                <div class="control-group control-group-highpass">
+                    <div class="control-heading highpass-heading">
+                        <span class="control-label">"High-pass filter"</span>
+                        <span class="control-value">
+                            {move || {
+                                let settings = settings.get();
+                                if settings.highpass_enabled {
+                                    format!("On · {:.0} Hz", settings.highpass_cutoff_hz)
+                                } else {
+                                    "Off".to_string()
+                                }
+                            }}
+                        </span>
+                    </div>
+                    <div class="highpass-controls">
+                        <button
+                            type="button"
+                            class=move || toggle_class(settings.get().highpass_enabled)
+                            role="switch"
+                            aria-checked=move || settings.get().highpass_enabled.to_string()
+                            aria-label="High-pass filter"
+                            disabled=move || !status.get().is_active()
+                            on:click=move |_| {
+                                let mut next = state_highpass.settings.get_untracked();
+                                next.highpass_enabled = !next.highpass_enabled;
+                                state_highpass.update_settings(next);
+                            }
+                        >
+                            <span class="toggle-track" aria-hidden="true">
+                                <span class="toggle-thumb"></span>
+                            </span>
+                            <span class="toggle-text">
+                                {move || if settings.get().highpass_enabled { "Enabled" } else { "Disabled" }}
+                            </span>
+                        </button>
+
+                        <div class="highpass-param highpass-cutoff">
+                            <div class="highpass-param-heading">
+                                <label class="control-label" for="highpass-cutoff">
+                                    "Cutoff"
+                                </label>
+                                <span class="control-value">
+                                    {move || format!("{:.0} Hz", settings.get().highpass_cutoff_hz)}
+                                </span>
+                            </div>
+                            <input
+                                id="highpass-cutoff"
+                                class="slider"
+                                type="range"
+                                min="10"
+                                max="1000"
+                                step="1"
+                                prop:value=move || {
+                                    format!("{:.0}", settings.get().highpass_cutoff_hz)
+                                }
+                                style=move || {
+                                    let cutoff = settings.get().highpass_cutoff_hz;
+                                    let pct = (cutoff - MIN_HIGHPASS_CUTOFF_HZ)
+                                        / (MAX_HIGHPASS_CUTOFF_HZ - MIN_HIGHPASS_CUTOFF_HZ)
+                                        * 100.0;
+                                    format!("--slider-fill: {pct:.0}%")
+                                }
+                                disabled=move || {
+                                    !status.get().is_active()
+                                        || !settings.get().highpass_enabled
+                                }
+                                on:input=move |ev| {
+                                    if let Ok(value) = event_target_value(&ev).parse::<f32>() {
+                                        let mut next =
+                                            state_highpass_cutoff.settings.get_untracked();
+                                        next.highpass_cutoff_hz = value.clamp(
+                                            MIN_HIGHPASS_CUTOFF_HZ,
+                                            MAX_HIGHPASS_CUTOFF_HZ,
+                                        );
+                                        state_highpass_cutoff.update_settings(next);
+                                    }
+                                }
+                            />
+                        </div>
+
+                        <div class="highpass-param highpass-slope">
+                            <div class="highpass-param-heading">
+                                <span class="control-label">"Slope"</span>
+                                <span class="control-value">
+                                    {move || match settings.get().highpass_slope {
+                                        HighPassSlope::Twelve => "12 dB/oct",
+                                        HighPassSlope::TwentyFour => "24 dB/oct",
+                                    }}
+                                </span>
+                            </div>
+                            <div class="segmented" role="group" aria-label="High-pass slope">
+                                <button
+                                    type="button"
+                                    class=move || segment_class(
+                                        settings.get().highpass_slope == HighPassSlope::Twelve,
+                                        false,
+                                    )
+                                    aria-pressed=move || {
+                                        (settings.get().highpass_slope == HighPassSlope::Twelve)
+                                            .to_string()
+                                    }
+                                    disabled=move || {
+                                        !status.get().is_active()
+                                            || !settings.get().highpass_enabled
+                                    }
+                                    on:click=move |_| {
+                                        let mut next = state_highpass_12.settings.get_untracked();
+                                        next.highpass_slope = HighPassSlope::Twelve;
+                                        state_highpass_12.update_settings(next);
+                                    }
+                                >
+                                    "12 dB/oct"
+                                </button>
+                                <button
+                                    type="button"
+                                    class=move || segment_class(
+                                        settings.get().highpass_slope == HighPassSlope::TwentyFour,
+                                        false,
+                                    )
+                                    aria-pressed=move || {
+                                        (settings.get().highpass_slope == HighPassSlope::TwentyFour)
+                                            .to_string()
+                                    }
+                                    disabled=move || {
+                                        !status.get().is_active()
+                                            || !settings.get().highpass_enabled
+                                    }
+                                    on:click=move |_| {
+                                        let mut next = state_highpass_24.settings.get_untracked();
+                                        next.highpass_slope = HighPassSlope::TwentyFour;
+                                        state_highpass_24.update_settings(next);
+                                    }
+                                >
+                                    "24 dB/oct"
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>

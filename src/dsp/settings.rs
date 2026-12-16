@@ -17,11 +17,22 @@ pub const MIN_DISPLAY_FREQ: f32 = 20.0;
 pub const MAX_DISPLAY_FREQ: f32 = 20_000.0;
 pub const PEAK_DECAY_DB_PER_SEC: f32 = 12.0;
 
+pub const MIN_HIGHPASS_CUTOFF_HZ: f32 = 10.0;
+pub const MAX_HIGHPASS_CUTOFF_HZ: f32 = 1000.0;
+pub const DEFAULT_HIGHPASS_CUTOFF_HZ: f32 = 80.0;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PlotStyle {
     #[default]
     Line,
     Bins,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HighPassSlope {
+    #[default]
+    Twelve,
+    TwentyFour,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -32,6 +43,9 @@ pub struct AnalysisSettings {
     pub log_scale: bool,
     pub peak_hold: bool,
     pub plot_style: PlotStyle,
+    pub highpass_enabled: bool,
+    pub highpass_cutoff_hz: f32,
+    pub highpass_slope: HighPassSlope,
 }
 
 impl Default for AnalysisSettings {
@@ -42,6 +56,9 @@ impl Default for AnalysisSettings {
             log_scale: true,
             peak_hold: true,
             plot_style: PlotStyle::Line,
+            highpass_enabled: false,
+            highpass_cutoff_hz: DEFAULT_HIGHPASS_CUTOFF_HZ,
+            highpass_slope: HighPassSlope::Twelve,
         }
     }
 }
@@ -62,6 +79,14 @@ impl AnalysisSettings {
             log_scale: self.log_scale,
             peak_hold: self.peak_hold,
             plot_style: self.plot_style,
+            highpass_enabled: self.highpass_enabled,
+            highpass_cutoff_hz: if self.highpass_cutoff_hz.is_finite() {
+                self.highpass_cutoff_hz
+                    .clamp(MIN_HIGHPASS_CUTOFF_HZ, MAX_HIGHPASS_CUTOFF_HZ)
+            } else {
+                DEFAULT_HIGHPASS_CUTOFF_HZ
+            },
+            highpass_slope: self.highpass_slope,
         }
     }
 }

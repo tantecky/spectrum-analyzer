@@ -41,13 +41,21 @@ pub fn AnalyzerPanel() -> impl IntoView {
         <section class="analyzer-card" aria-label="Spectrum analyzer">
             <div class="analyzer-topbar">
                 <div class="readout-group">
-                    <div class="readout">
+                    <div class="readout readout-frequency">
                         <span class="readout-label">"Peak frequency"</span>
                         <span class="readout-value">
-                            {move || format_peak_frequency(readout.get().peak)}
+                            {move || {
+                                let peak = readout.get().peak;
+                                view! {
+                                    <span class="readout-number">
+                                        {format_peak_frequency(peak)}
+                                    </span>
+                                    {peak.map(|_| view! { <span class="readout-unit">"Hz"</span> })}
+                                }
+                            }}
                         </span>
                     </div>
-                    <div class="readout">
+                    <div class="readout readout-level">
                         <span class="readout-label">"Peak level"</span>
                         <span class="readout-value">
                             {move || format_peak_level(readout.get().peak)}
@@ -299,16 +307,7 @@ fn format_peak_frequency(peak: Option<Peak>) -> String {
     let Some(peak) = peak else {
         return "—".to_string();
     };
-    let hz = peak.frequency_hz;
-    if hz >= 10_000.0 {
-        format!("{:.2} kHz", hz / 1000.0)
-    } else if hz >= 1000.0 {
-        format!("{:.3} kHz", hz / 1000.0)
-    } else if hz >= 100.0 {
-        format!("{hz:.0} Hz")
-    } else {
-        format!("{hz:.1} Hz")
-    }
+    format!("{:.0}", peak.frequency_hz)
 }
 
 fn format_peak_level(peak: Option<Peak>) -> String {

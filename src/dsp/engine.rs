@@ -1,4 +1,5 @@
 use super::fft::{find_peak, map_bins_to_columns, FftAnalyzer, Peak};
+use super::filter::HighPassFilter;
 use super::ring::SampleRing;
 use super::settings::{AnalysisSettings, DB_MIN, MAX_FFT_SIZE};
 use super::smoother::DisplaySmoother;
@@ -19,6 +20,8 @@ pub struct SpectrumEngine {
     raw: Vec<f32>,
     smoother: DisplaySmoother,
     frame: Vec<f32>,
+    highpass: HighPassFilter,
+    filtered: Vec<f32>,
     settings: AnalysisSettings,
     sample_rate: f32,
     new_audio: bool,
@@ -30,12 +33,21 @@ pub struct SpectrumEngine {
 impl SpectrumEngine {
     pub fn new(sample_rate: f32, settings: AnalysisSettings) -> Self {
         let settings = settings.sanitized();
+        let mut highpass = HighPassFilter::new(sample_rate);
+        highpass.configure(
+            sample_rate,
+            settings.highpass_enabled,
+            settings.highpass_cutoff_hz,
+            settings.highpass_slope,
+        );
         Self {
             ring: SampleRing::new(MAX_FFT_SIZE),
             analyzer: FftAnalyzer::new(sample_rate, settings.fft_size),
             raw: Vec::new(),
             smoother: DisplaySmoother::new(),
             frame: vec![0.0; MAX_FFT_SIZE],
+            highpass,
+            filtered: Vec::new(),
             settings,
             sample_rate,
             new_audio: false,
@@ -63,6 +75,9 @@ impl SpectrumEngine {
         let next = settings.sanitized();
         let fft_changed = next.fft_size != self.settings.fft_size;
         let axis_changed = next.log_scale != self.settings.log_scale;
+        let filter_changed = next.highpass_enabled != self.settings.highpass_enabled
+            || next.highpass_slope != self.settings.highpass_slope
+            || (next.highpass_cutoff_hz - self.settings.highpass_cutoff_hz).abs() > f32::EPSILON;
         self.settings = next;
 
         if fft_changed {
@@ -80,6 +95,21 @@ impl SpectrumEngine {
             self.smoother.reset();
             self.remap = true;
         }
+
+        if filter_changed {
+            self.highpass.configure(
+                self.sample_rate,
+                next.highpass_enabled,
+                next.highpass_cutoff_hz,
+                next.highpass_slope,
+            );
+            self.analyzer.clear();
+            self.smoother.reset();
+            self.peak = None;
+            self.new_audio = false;
+            self.peak_warmup = PEAK_WARMUP_FRAMES;
+            self.remap = true;
+        }
     }
 
     pub fn set_sample_rate(&mut self, sample_rate: f32) {
@@ -91,6 +121,12 @@ impl SpectrumEngine {
         }
         self.sample_rate = sample_rate;
         self.analyzer.set_sample_rate(sample_rate);
+        self.highpass.configure(
+            sample_rate,
+            self.settings.highpass_enabled,
+            self.settings.highpass_cutoff_hz,
+            self.settings.highpass_slope,
+        );
         self.peak = find_peak(
             self.analyzer.bins(),
             self.settings.fft_size,
@@ -103,6 +139,8 @@ impl SpectrumEngine {
     pub fn reset(&mut self) {
         self.ring.clear();
         self.analyzer.clear();
+        self.highpass.reset();
+        self.filtered.clear();
         self.raw.fill(DB_MIN);
         self.smoother.reset();
         self.peak = None;
@@ -116,7 +154,15 @@ impl SpectrumEngine {
         if samples.is_empty() {
             return;
         }
-        self.ring.push(samples);
+        if self.highpass.is_enabled() {
+            if self.filtered.len() != samples.len() {
+                self.filtered.resize(samples.len(), 0.0);
+            }
+            self.highpass.process_block(samples, &mut self.filtered);
+            self.ring.push(&self.filtered);
+        } else {
+            self.ring.push(samples);
+        }
         self.new_audio = true;
     }
 
@@ -340,6 +386,54 @@ mod tests {
         assert_eq!(engine.settings().fft_size, DEFAULT_FFT_SIZE);
         assert_eq!(engine.settings().smoothing, 1.0);
         assert!(FFT_SIZES.contains(&engine.settings().fft_size));
+    }
+
+    #[test]
+    fn highpass_filter_removes_low_tone_from_peak() {
+        let mut engine = SpectrumEngine::new(SR, AnalysisSettings::default());
+        let low = sine_samples(100.0, 0.5, SR, 32_768, 0);
+        let high = sine_samples(1000.0, 0.25, SR, 32_768, 0);
+        let mix: Vec<f32> = low.iter().zip(high).map(|(a, b)| a + b).collect();
+
+        for chunk in mix[..12_288].chunks(1024) {
+            engine.push_samples(chunk);
+            engine.update(1.0 / 60.0, 256);
+        }
+        let peak = engine.peak().expect("low peak");
+        assert!(
+            (peak.frequency_hz - 100.0).abs() < 5.0,
+            "got {}",
+            peak.frequency_hz
+        );
+
+        let mut settings = engine.settings();
+        settings.highpass_enabled = true;
+        settings.highpass_cutoff_hz = 300.0;
+        engine.apply_settings(settings);
+        for chunk in mix[12_288..24_576].chunks(1024) {
+            engine.push_samples(chunk);
+            engine.update(1.0 / 60.0, 256);
+        }
+        let peak = engine.peak().expect("filtered peak");
+        assert!(
+            (peak.frequency_hz - 1000.0).abs() < 10.0,
+            "filtered peak at {} Hz",
+            peak.frequency_hz
+        );
+
+        let mut settings = engine.settings();
+        settings.highpass_enabled = false;
+        engine.apply_settings(settings);
+        for chunk in mix[24_576..].chunks(1024) {
+            engine.push_samples(chunk);
+            engine.update(1.0 / 60.0, 256);
+        }
+        let peak = engine.peak().expect("unfiltered peak");
+        assert!(
+            (peak.frequency_hz - 100.0).abs() < 5.0,
+            "got {}",
+            peak.frequency_hz
+        );
     }
 
     #[test]

@@ -413,6 +413,36 @@ svg {
   line-height: 1.3;
 }
 
+.readout.readout-frequency,
+.readout.readout-level {
+  min-width: 124px;
+}
+
+.readout-frequency .readout-value,
+.readout-level .readout-value {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.readout-frequency .readout-value {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.readout-frequency .readout-number {
+  display: inline-block;
+  width: 5ch;
+  text-align: left;
+}
+
+.readout-frequency .readout-unit {
+  margin-left: 0.5ch;
+}
+
+.readout-level .readout-value {
+  min-width: 10ch;
+}
+
 .meta-group {
   display: flex;
   align-items: center;
@@ -652,6 +682,56 @@ svg {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+}
+
+.control-group-highpass {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(125, 164, 205, 0.1);
+}
+
+.control-group-highpass .highpass-heading {
+  min-height: 0;
+  justify-content: flex-start;
+  gap: 10px;
+  margin-right: auto;
+}
+
+.highpass-controls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  flex: 1 1 620px;
+  gap: 12px 20px;
+}
+
+.control-group-highpass .toggle {
+  width: auto;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+}
+
+.highpass-param {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 180px;
+  min-width: 150px;
+  max-width: 240px;
+}
+
+.highpass-param-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 16px;
 }
 
 .control-heading {
@@ -1108,6 +1188,14 @@ svg {
     justify-content: center;
     gap: 4px;
     text-align: center;
+  }
+
+  .highpass-controls {
+    flex-basis: 100%;
+  }
+
+  .highpass-param {
+    max-width: none;
   }
 }
 
